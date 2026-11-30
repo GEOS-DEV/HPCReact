@@ -182,8 +182,11 @@ public:
    * @param activityParams The parameters for the activity model.
    * @param constraintType One PrimarySpeciesConstraintType per primary species, naming the
    *        equation that occupies that species' row.
+   * @param constraintReactionIndex Per primary species: the kinetic reaction index of a
+   *        MineralEquilibrium row (0 = first kinetic reaction); ignored for other rows.
    * @param constraintValue The value each constraint is set to, read according to its type:
-   *        a total concentration, a pX, or ignored for a charge balance.
+   *        a total concentration, a pX, a target log10 saturation index (MineralEquilibrium,
+   *        0 = saturated), or ignored for a charge balance.
    * @param logPrimarySpeciesConcentration0 The initial value of the log of the primary species
    *        concentrations.
    * @param logPrimarySpeciesConcentration [out] The log of the primary species concentrations.
@@ -201,6 +204,7 @@ public:
             typename ARRAY_1D,
             typename ARRAY_1D_TO_CONST,
             typename ARRAY_1D_CONSTRAINT,
+            typename ARRAY_1D_INDEX,
             typename ARRAY_1D_SECONDARY,
             typename ARRAY_1D_AGGREGATE >
   static HPCREACT_HOST_DEVICE
@@ -209,6 +213,7 @@ public:
                                             PARAMS_DATA const & params,
                                             typename ACTIVITY_MODEL::Params const & activityParams,
                                             ARRAY_1D_CONSTRAINT const & constraintType,
+                                            ARRAY_1D_INDEX const & constraintReactionIndex,
                                             ARRAY_1D_TO_CONST const & constraintValue,
                                             ARRAY_1D_TO_CONST const & logPrimarySpeciesConcentration0,
                                             ARRAY_1D & logPrimarySpeciesConcentration,
@@ -226,6 +231,7 @@ public:
    * @param params The parameters for the equilibrium reactions.
    * @param activityParams The parameters for the activity model.
    * @param constraintType One PrimarySpeciesConstraintType per primary species.
+   * @param constraintReactionIndex Kinetic reaction index of each MineralEquilibrium row.
    * @param constraintValue The value each constraint is set to.
    * @param logPrimarySpeciesConcentration0 The initial value of the log of the primary species
    *        concentrations.
@@ -239,6 +245,7 @@ public:
             typename ARRAY_1D,
             typename ARRAY_1D_TO_CONST,
             typename ARRAY_1D_CONSTRAINT,
+            typename ARRAY_1D_INDEX,
             typename ARRAY_1D_SECONDARY >
   static HPCREACT_HOST_DEVICE
   bool
@@ -246,6 +253,7 @@ public:
                                             PARAMS_DATA const & params,
                                             typename ACTIVITY_MODEL::Params const & activityParams,
                                             ARRAY_1D_CONSTRAINT const & constraintType,
+                                            ARRAY_1D_INDEX const & constraintReactionIndex,
                                             ARRAY_1D_TO_CONST const & constraintValue,
                                             ARRAY_1D_TO_CONST const & logPrimarySpeciesConcentration0,
                                             ARRAY_1D & logPrimarySpeciesConcentration,
@@ -259,6 +267,7 @@ public:
                                                      params,
                                                      activityParams,
                                                      constraintType,
+                                                     constraintReactionIndex,
                                                      constraintValue,
                                                      logPrimarySpeciesConcentration0,
                                                      logPrimarySpeciesConcentration,
@@ -311,6 +320,7 @@ public:
    * @param params The parameters for the equilibrium reactions.
    * @param activityParams The parameters for the activity model.
    * @param constraintType One PrimarySpeciesConstraintType per primary species.
+   * @param constraintReactionIndex Kinetic reaction index of each MineralEquilibrium row.
    * @param constraintValue The value each constraint is set to.
    * @param logPrimarySpeciesConcentration The log of the primary species concentrations.
    * @param residual The residual.
@@ -323,6 +333,7 @@ public:
   template< typename PARAMS_DATA,
             typename ARRAY_1D,
             typename ARRAY_1D_CONSTRAINT,
+            typename ARRAY_1D_INDEX,
             typename ARRAY_1D_TO_CONST,
             typename ARRAY_1D_TO_CONST2,
             typename ARRAY_2D,
@@ -333,6 +344,7 @@ public:
                                                    PARAMS_DATA const & params,
                                                    typename ACTIVITY_MODEL::Params const & activityParams,
                                                    ARRAY_1D_CONSTRAINT const & constraintType,
+                                                   ARRAY_1D_INDEX const & constraintReactionIndex,
                                                    ARRAY_1D_TO_CONST const & constraintValue,
                                                    ARRAY_1D_TO_CONST2 const & logPrimarySpeciesConcentration,
                                                    ARRAY_1D & residual,

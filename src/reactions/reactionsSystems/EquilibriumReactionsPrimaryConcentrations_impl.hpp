@@ -32,6 +32,7 @@ template< typename REAL_TYPE,
 template< typename PARAMS_DATA,
           typename ARRAY_1D,
           typename ARRAY_1D_CONSTRAINT,
+          typename ARRAY_1D_INDEX,
           typename ARRAY_1D_TO_CONST,
           typename ARRAY_1D_TO_CONST2,
           typename ARRAY_2D,
@@ -47,6 +48,7 @@ EquilibriumReactions< REAL_TYPE,
                                                                                          PARAMS_DATA const & params,
                                                                                          typename ACTIVITY_MODEL::Params const & activityParams,
                                                                                          ARRAY_1D_CONSTRAINT const & constraintType,
+                                                                                         ARRAY_1D_INDEX const & constraintReactionIndex,
                                                                                          ARRAY_1D_TO_CONST const & constraintValue,
                                                                                          ARRAY_1D_TO_CONST2 const & logPrimarySpeciesConcentration,
                                                                                          ARRAY_1D & residual,
@@ -68,6 +70,8 @@ EquilibriumReactions< REAL_TYPE,
   RealType dLogSecondarySpeciesConcentrations_dLogPrimarySpeciesConcentrations[numSecondarySpeciesStorage][numPrimarySpecies] = {{0.0}};
   RealType logActivities[numSpecies] = {0.0};
   RealType dLogActivities_dLogSpeciesConcentrations[numSpecies][numSpecies] = {{0.0}};
+  RealType logWaterActivity = 0.0;
+  RealType dLogWaterActivity_dLogSpeciesConcentrations[numSpecies] = {0.0};
 
   if constexpr( numPrimarySpecies > 0 )
   {
@@ -93,16 +97,15 @@ EquilibriumReactions< REAL_TYPE,
                                                                                logActivities,
                                                                                dLogActivities_dLogSpeciesConcentrations,
                                                                                dLogActivityCoefficients_dLogSpeciesConcentrations,
-                                                                               dLogSecondarySpeciesConcentrations_dLogPrimarySpeciesConcentrations );
+                                                                               dLogSecondarySpeciesConcentrations_dLogPrimarySpeciesConcentrations,
+                                                                               logWaterActivity,
+                                                                               dLogWaterActivity_dLogSpeciesConcentrations );
     }
     else
     {
       // Nothing to speciate: the primary species are all the species there are, so the activities
       // and their derivatives come straight from the activity model. Without this a pX row would
       // read ln(a) = 0 and contribute an all-zero jacobian row.
-      RealType logWaterActivity = 0.0;
-      RealType dLogWaterActivity_dLogSpeciesConcentrations[numSpecies] = {0.0};
-
       calculateActivities< REAL_TYPE,
                            INT_TYPE,
                            INDEX_TYPE,
@@ -173,15 +176,67 @@ EquilibriumReactions< REAL_TYPE,
       for( IndexType j = 0; j < numPrimarySpecies; ++j )
       {
         RealType dChargeSum = 0.0;
+        RealType dChargeScale = 0.0;
         for( IndexType p = 0; p < numPrimarySpecies; ++p )
         {
-          dChargeSum += activityParams.m_speciesCharge[p + numSecondarySpecies] *
-                        dMobileAggregatePrimarySpeciesConcentrationsDerivatives_dLogPrimarySpeciesConcentrations( p, j );
+          RealType const charge = activityParams.m_speciesCharge[p + numSecondarySpecies];
+          RealType const dTerm = charge * dMobileAggregatePrimarySpeciesConcentrationsDerivatives_dLogPrimarySpeciesConcentrations( p, j );
+          dChargeSum += dTerm;
+          dChargeScale += ( charge * mobileAggregatePrimaryConcentrations[p] < 0.0 ? -dTerm : dTerm );
         }
-        jacobian( i, j ) = -dChargeSum / chargeScale;
+        jacobian( i, j ) = -( dChargeSum - chargeSum * dChargeScale / chargeScale ) / chargeScale;
       }
     }
-    // else if( constraintType[i] == PrimarySpeciesConstraintType::MineralEquilibrium ) // TODO
+    else if( constraintType[i] == PrimarySpeciesConstraintType::MineralEquilibrium )
+    {
+      // log10(Q / K) = SI_i for the kinetic reaction at reactionIndex.
+      // Only when params has kinetic reactions (numReactions > numSecondarySpecies).
+      if constexpr( PARAMS_DATA::numReactions() > PARAMS_DATA::numSecondarySpecies() )
+      {
+        auto const kineticParams = params.kineticReactionsParameters();
+        IndexType const reactionIndex = constraintReactionIndex[i];
+        RealType const s_rw = kineticParams.waterStoichiometry( reactionIndex );
+
+        // kf / kr, the K the kinetic rate law uses, so a saturated row gives a zero kinetic rate.
+        RealType const logK = log( kineticParams.equilibriumConstant( reactionIndex ) );
+
+        RealType logQ = s_rw * logWaterActivity;
+        for( IndexType k = 0; k < numSpecies; ++k )
+        {
+          logQ += kineticParams.stoichiometricMatrix( reactionIndex, k ) * logActivities[k];
+        }
+        residual[i] = logQ - logK - constraintValue[i] * constants::ln10;
+
+        // Chained through the secondary species as in the pX row, for every species in the
+        // reaction and for water.
+        for( IndexType j = 0; j < numPrimarySpecies; ++j )
+        {
+          RealType dLogQ_dLogPrimarySpeciesConcentration = s_rw * dLogWaterActivity_dLogSpeciesConcentrations[j + numSecondarySpecies];
+          for( IndexType s = 0; s < numSecondarySpecies; ++s )
+          {
+            dLogQ_dLogPrimarySpeciesConcentration += s_rw * dLogWaterActivity_dLogSpeciesConcentrations[s] *
+                                                     dLogSecondarySpeciesConcentrations_dLogPrimarySpeciesConcentrations[s][j];
+          }
+
+          for( IndexType k = 0; k < numSpecies; ++k )
+          {
+            RealType const s_rk = kineticParams.stoichiometricMatrix( reactionIndex, k );
+            if( s_rk == 0.0 )
+            {
+              continue;
+            }
+            RealType dLogActivity_dLogPrimarySpeciesConcentration = dLogActivities_dLogSpeciesConcentrations[k][j + numSecondarySpecies];
+            for( IndexType s = 0; s < numSecondarySpecies; ++s )
+            {
+              dLogActivity_dLogPrimarySpeciesConcentration += dLogActivities_dLogSpeciesConcentrations[k][s] *
+                                                              dLogSecondarySpeciesConcentrations_dLogPrimarySpeciesConcentrations[s][j];
+            }
+            dLogQ_dLogPrimarySpeciesConcentration += s_rk * dLogActivity_dLogPrimarySpeciesConcentration;
+          }
+          jacobian( i, j ) = -dLogQ_dLogPrimarySpeciesConcentration;
+        }
+      }
+    }
     else // constraintType[i] == PrimarySpeciesConstraintType::AggregateConcentration
     {
       residual[i] = -(1.0 - aggregatePrimaryConcentrations[i] / constraintValue[i]);
@@ -224,15 +279,18 @@ EquilibriumReactions< REAL_TYPE,
   static constexpr int numPrimarySpecies = PARAMS_DATA::numPrimarySpecies();
 
   PrimarySpeciesConstraintType constraintType[numPrimarySpecies];
+  int constraintReactionIndex[numPrimarySpecies];
   for( int i=0; i<numPrimarySpecies; ++i )
   {
     constraintType[i] = PrimarySpeciesConstraintType::AggregateConcentration;
+    constraintReactionIndex[i] = -1;
   }
 
   return enforceEquilibrium_PrimaryConcentrations( temperature,
                                                    params,
                                                    activityParams,
                                                    constraintType,
+                                                   constraintReactionIndex,
                                                    targetAggregatePrimarySpeciesConcentration,
                                                    logPrimarySpeciesConcentration0,
                                                    logPrimarySpeciesConcentration,
@@ -248,6 +306,7 @@ template< typename PARAMS_DATA,
           typename ARRAY_1D,
           typename ARRAY_1D_TO_CONST,
           typename ARRAY_1D_CONSTRAINT,
+          typename ARRAY_1D_INDEX,
           typename ARRAY_1D_SECONDARY,
           typename ARRAY_1D_AGGREGATE >
 HPCREACT_HOST_DEVICE inline
@@ -259,6 +318,7 @@ EquilibriumReactions< REAL_TYPE,
                                                                                   PARAMS_DATA const & params,
                                                                                   typename ACTIVITY_MODEL::Params const & activityParams,
                                                                                   ARRAY_1D_CONSTRAINT const & constraintType,
+                                                                                  ARRAY_1D_INDEX const & constraintReactionIndex,
                                                                                   ARRAY_1D_TO_CONST const & constraintValue,
                                                                                   ARRAY_1D_TO_CONST const & logPrimarySpeciesConcentration0,
                                                                                   ARRAY_1D & logPrimarySpeciesConcentration,
@@ -300,6 +360,7 @@ EquilibriumReactions< REAL_TYPE,
                                                                          params,
                                                                          idealActivityParams,
                                                                          constraintType,
+                                                                         constraintReactionIndex,
                                                                          constraintValue,
                                                                          logPrimarySpeciesConcentration0,
                                                                          logPrimarySpeciesConcentration,
@@ -322,6 +383,7 @@ EquilibriumReactions< REAL_TYPE,
                                                        params,
                                                        activityParams,
                                                        constraintType,
+                                                       constraintReactionIndex,
                                                        constraintValue,
                                                        logPrimarySpeciesConcentration,
                                                        residual,

@@ -346,6 +346,9 @@ void test_calculateLogSecondarySpeciesConcentrationWrtLogC_helper( EQ_PARAMS con
 
   pmpl::genericKernelWrapper( 1, &data, [eqParams, activityParams] HPCREACT_DEVICE ( auto * const dataCopy )
   {
+    double logWaterActivity = 0.0;
+    double dLogWaterActivity_dLogSpeciesConcentrations[numSpecies] = { 0.0 };
+
     dataCopy->converged =
       calculateLogSecondarySpeciesConcentrationWrtLogC< double,
                                                         int,
@@ -359,7 +362,9 @@ void test_calculateLogSecondarySpeciesConcentrationWrtLogC_helper( EQ_PARAMS con
                                                                 dataCopy->logActivities,
                                                                 dataCopy->dLogActivities_dLogSpeciesConcentrations,
                                                                 dataCopy->dLogActivityCoefficients_dLogSpeciesConcentrations,
-                                                                dataCopy->analytic );
+                                                                dataCopy->analytic,
+                                                                logWaterActivity,
+                                                                dLogWaterActivity_dLogSpeciesConcentrations );
 
     double constexpr perturbation = 1.0e-6;
 
@@ -381,8 +386,6 @@ void test_calculateLogSecondarySpeciesConcentrationWrtLogC_helper( EQ_PARAMS con
         double logActivities[numSpecies] = {0};
         double dLogActivities_dLogSpeciesConcentrations[numSpecies][numSpecies] = {{0}};
         double dLogActivityCoefficients_dLogSpeciesConcentrations[numSpecies][numSpecies] = {{0}};
-        double logWaterActivity = 0.0;
-        double dLogWaterActivity_dLogSpeciesConcentrations[numSpecies] = {0};
 
         calculateLogSecondarySpeciesConcentration< double,
                                                    int,
@@ -473,6 +476,9 @@ void testcalculateAggregatePrimaryConcentrationsWrtLogCHelper()
 
   pmpl::genericKernelWrapper( 1, &data, [activityParams] HPCREACT_DEVICE ( auto * const dataCopy )
   {
+    double logWaterActivity = 0.0;
+    double dLogWaterActivity_dLogSpeciesConcentrations[numSpecies] = { 0.0 };
+
     dataCopy->converged =
       calculateLogSecondarySpeciesConcentrationWrtLogC< double,
                                                         int,
@@ -486,7 +492,9 @@ void testcalculateAggregatePrimaryConcentrationsWrtLogCHelper()
                                                                 dataCopy->logActivities,
                                                                 dataCopy->dLogActivities_dLogSpeciesConcentrations,
                                                                 dataCopy->dLogActivityCoefficients_dLogSpeciesConcentrations,
-                                                                dataCopy->dLogSecondarySpeciesConcentrations_dLogPrimarySpeciesConcentrations );
+                                                                dataCopy->dLogSecondarySpeciesConcentrations_dLogPrimarySpeciesConcentrations,
+                                                                logWaterActivity,
+                                                                dLogWaterActivity_dLogSpeciesConcentrations );
 
     calculateAggregatePrimaryConcentrationsWrtLogC< double, int, int >( carbonateSystemAllEquilibrium.equilibriumReactionsParameters(),
                                                                         dataCopy->logPrimarySpeciesSolution,

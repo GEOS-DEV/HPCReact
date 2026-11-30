@@ -51,7 +51,7 @@ enum class PrimarySpeciesConstraintType : int
   /// Enforce electroneutrality. Replace concentration constraint for at most one primary species.
   ChargeBalance = 2,
 
-  /// Enforce initial equilibrium for mineral reactions. Not implemented yet.
+  /// Enforce a kinetic (mineral) reaction at a target saturation index log10(Q/K), 0 = saturated.
   MineralEquilibrium = 3
 };
 

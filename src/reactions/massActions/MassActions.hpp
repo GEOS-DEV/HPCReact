@@ -411,6 +411,9 @@ bool calculateLogSecondarySpeciesConcentration( PARAMS_DATA const & params,
  * @copydoc calculateLogSecondarySpeciesConcentration
  * @param dLogSecondarySpeciesConcentrations_dLogPrimarySpeciesConcentrations [out]
  *   d log(C_sec)/d log(C_prim) at the converged state.
+ * @param logWaterActivity [out] ln(a_w) at the converged state.
+ * @param dLogWaterActivity_dLogSpeciesConcentrations [out] d ln(a_w)/d log(c_j) for every species j,
+ *   secondary species first, at the converged state.
  *
  * Differentiating the converged equilibrium constraint with respect to log(C_prim) gives
  * ( I - A ) X = B, where X is the derivative to solve and I - A is the same matrix the inner
@@ -434,7 +437,8 @@ template< typename REAL_TYPE,
           typename ARRAY_1D_ACTIVITIES,
           typename ARRAY_2D_ACTIVITIES,
           typename ARRAY_2D_GAMMA,
-          typename ARRAY_2D >
+          typename ARRAY_2D,
+          typename ARRAY_1D_WATER >
 HPCREACT_HOST_DEVICE
 inline
 bool calculateLogSecondarySpeciesConcentrationWrtLogC( PARAMS_DATA const & params,
@@ -445,18 +449,16 @@ bool calculateLogSecondarySpeciesConcentrationWrtLogC( PARAMS_DATA const & param
                                                        ARRAY_1D_ACTIVITIES & logActivities,
                                                        ARRAY_2D_ACTIVITIES & dLogActivities_dLogSpeciesConcentrations,
                                                        ARRAY_2D_GAMMA & dLogActivityCoefficients_dLogSpeciesConcentrations,
-                                                       ARRAY_2D & dLogSecondarySpeciesConcentrations_dLogPrimarySpeciesConcentrations )
+                                                       ARRAY_2D & dLogSecondarySpeciesConcentrations_dLogPrimarySpeciesConcentrations,
+                                                       REAL_TYPE & logWaterActivity,
+                                                       ARRAY_1D_WATER & dLogWaterActivity_dLogSpeciesConcentrations )
 {
-  static constexpr int numSpecies          = PARAMS_DATA::numSpecies();
   static constexpr int numSecondarySpecies = PARAMS_DATA::numSecondarySpecies();
   static constexpr int numPrimarySpecies   = PARAMS_DATA::numPrimarySpecies();
 
   static_assert( LOGE_CONCENTRATION,
                  "only LOGE_CONCENTRATION == true is available; LOGE_CONCENTRATION == false will be "
                  "implemented upon request." );
-
-  REAL_TYPE logWaterActivity;
-  REAL_TYPE dLogWaterActivity_dLogSpeciesConcentrations[numSpecies] = { 0.0 };
 
   bool const isConverged =
     calculateLogSecondarySpeciesConcentration< REAL_TYPE,

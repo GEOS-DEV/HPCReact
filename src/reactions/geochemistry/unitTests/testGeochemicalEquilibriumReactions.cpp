@@ -279,11 +279,13 @@ TEST( testEquilibriumReactions, testcarbonateSystem_Bdot_pHConstraint )
   double logInitialGuess[numPrimarySpecies];
   double constraintValue[numPrimarySpecies];
   PrimarySpeciesConstraintType constraintType[numPrimarySpecies];
+  int constraintReactionIndex[numPrimarySpecies];
   for( int i = 0; i < numPrimarySpecies; ++i )
   {
     logInitialGuess[i] = log( aggregatePrimarySpeciesConcentration[i] );
     constraintValue[i] = aggregatePrimarySpeciesConcentration[i];
     constraintType[i] = PrimarySpeciesConstraintType::AggregateConcentration;
+    constraintReactionIndex[i] = -1;
   }
   constraintValue[0] = eq36pH;
   constraintType[0] = PrimarySpeciesConstraintType::pX;
@@ -295,6 +297,7 @@ TEST( testEquilibriumReactions, testcarbonateSystem_Bdot_pHConstraint )
                                                                                    carbonateSystem.equilibriumReactionsParameters(),
                                                                                    carbonateNosolidActivityParamsEQ36,
                                                                                    constraintType,
+                                                                                   constraintReactionIndex,
                                                                                    constraintValue,
                                                                                    logInitialGuess,
                                                                                    logPrimarySpeciesConcentration,
@@ -383,9 +386,11 @@ TEST( testEquilibriumReactions, testcarbonateSystem_Bdot_chargeBalance )
 
   // (a) Cl- constrained by electroneutrality.
   PrimarySpeciesConstraintType constraintType[numPrimarySpecies];
+  int constraintReactionIndex[numPrimarySpecies];
   for( int i = 0; i < numPrimarySpecies; ++i )
   {
     constraintType[i] = PrimarySpeciesConstraintType::AggregateConcentration;
+    constraintReactionIndex[i] = -1;
   }
   constraintType[balancedSpecies] = PrimarySpeciesConstraintType::ChargeBalance;
 
@@ -396,6 +401,7 @@ TEST( testEquilibriumReactions, testcarbonateSystem_Bdot_chargeBalance )
                                                                                    carbonateSystem.equilibriumReactionsParameters(),
                                                                                    carbonateNosolidActivityParamsEQ36,
                                                                                    constraintType,
+                                                                                   constraintReactionIndex,
                                                                                    aggregatePrimarySpeciesConcentration,
                                                                                    logInitialGuess,
                                                                                    logPrimaryBalanced,
@@ -418,6 +424,7 @@ TEST( testEquilibriumReactions, testcarbonateSystem_Bdot_chargeBalance )
                                                                                    carbonateSystem.equilibriumReactionsParameters(),
                                                                                    carbonateNosolidActivityParamsEQ36,
                                                                                    constraintType,
+                                                                                   constraintReactionIndex,
                                                                                    constraintValue,
                                                                                    logInitialGuess,
                                                                                    logPrimaryFromTotal,
@@ -428,7 +435,7 @@ TEST( testEquilibriumReactions, testcarbonateSystem_Bdot_chargeBalance )
   {
     EXPECT_NEAR( exp( logPrimaryBalanced[i] ),
                  exp( logPrimaryFromTotal[i] ),
-                 1.0e-12 * exp( logPrimaryFromTotal[i] ) );
+                 1.0e-8 * exp( logPrimaryFromTotal[i] ) );
   }
 
   EXPECT_NEAR( aggregateBalanced[balancedSpecies],

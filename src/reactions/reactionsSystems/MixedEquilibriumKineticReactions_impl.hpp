@@ -78,6 +78,8 @@ MixedEquilibriumKineticReactions< REAL_TYPE,
     RealType dLogSpeciesActivities_dLogSpeciesConcentrations[numSpecies][numSpecies] = {{ 0.0 }};
     RealType logSpeciesActivityCoefficients[numSpecies] = { 0.0 };
     RealType dLogSpeciesActivityCoefficients_dLogSpeciesConcentrations[numSpecies][numSpecies] = {{ 0.0 }};
+    RealType logWaterActivity = 0.0;
+    RealType dLogWaterActivity_dLogSpeciesConcentrations[numSpecies] = { 0.0 };
 
     // Secondary concentrations, activity coefficients and activities are solved together at the
     // given primary concentrations, so on return all three are mutually consistent and satisfy the
@@ -95,7 +97,9 @@ MixedEquilibriumKineticReactions< REAL_TYPE,
                                                                            logSpeciesActivities,
                                                                            dLogSpeciesActivities_dLogSpeciesConcentrations,
                                                                            dLogSpeciesActivityCoefficients_dLogSpeciesConcentrations,
-                                                                           dLogSecondarySpeciesConcentrations_dLogPrimarySpeciesConcentrations );
+                                                                           dLogSecondarySpeciesConcentrations_dLogPrimarySpeciesConcentrations,
+                                                                           logWaterActivity,
+                                                                           dLogWaterActivity_dLogSpeciesConcentrations );
 
     // 1. Compute new aggregate species from primary and secondary species. Pure mole balance on
     //    the solved state: the activity model is already accounted for in the calculation of the
