@@ -176,15 +176,12 @@ EquilibriumReactions< REAL_TYPE,
       for( IndexType j = 0; j < numPrimarySpecies; ++j )
       {
         RealType dChargeSum = 0.0;
-        RealType dChargeScale = 0.0;
         for( IndexType p = 0; p < numPrimarySpecies; ++p )
         {
-          RealType const charge = activityParams.m_speciesCharge[p + numSecondarySpecies];
-          RealType const dTerm = charge * dMobileAggregatePrimarySpeciesConcentrationsDerivatives_dLogPrimarySpeciesConcentrations( p, j );
-          dChargeSum += dTerm;
-          dChargeScale += ( charge * mobileAggregatePrimaryConcentrations[p] < 0.0 ? -dTerm : dTerm );
+          dChargeSum += activityParams.m_speciesCharge[p + numSecondarySpecies] *
+                        dMobileAggregatePrimarySpeciesConcentrationsDerivatives_dLogPrimarySpeciesConcentrations( p, j );
         }
-        jacobian( i, j ) = -( dChargeSum - chargeSum * dChargeScale / chargeScale ) / chargeScale;
+        jacobian( i, j ) = -dChargeSum / chargeScale;
       }
     }
     else if( constraintType[i] == PrimarySpeciesConstraintType::MineralEquilibrium )

@@ -435,7 +435,7 @@ TEST( testEquilibriumReactions, testcarbonateSystem_Bdot_chargeBalance )
   {
     EXPECT_NEAR( exp( logPrimaryBalanced[i] ),
                  exp( logPrimaryFromTotal[i] ),
-                 1.0e-8 * exp( logPrimaryFromTotal[i] ) );
+                 1.0e-12 * exp( logPrimaryFromTotal[i] ) );
   }
 
   EXPECT_NEAR( aggregateBalanced[balancedSpecies],

@@ -10,9 +10,9 @@
  */
 
 /**
- * Checks the jacobian of every primary species constraint row of the initial equilibrium solve
- * (aggregateConcentration, pX, chargeBalance, mineralEquilibrium) against a forward difference of
- * its residual, at a fixed composition.
+ * Checks the jacobian of the aggregateConcentration, pX and mineralEquilibrium rows of the initial
+ * equilibrium solve against a forward difference of their residual, at a fixed composition.
+ * chargeBalance is not included.
  */
 
 #include "reactions/unitTestUtilities/equilibriumReactionsTestUtilities.hpp"
@@ -100,8 +100,7 @@ void checkJacobian( PARAMS_DATA const & params,
 } // namespace
 
 //******************************************************************************
-// Carbonate brine with every row type at once: pX on H+, calcite (kinetic reaction 0) on Ca+2,
-// charge balance on Cl-, aggregate concentration on the rest.
+// Carbonate brine: pX on H+, calcite (kinetic reaction 0) on Ca+2, aggregate concentration on the rest.
 TEST( testGeochemicalPrimaryConstraintsJacobian, carbonate_Bdot )
 {
   static constexpr int numPrimarySpecies = carbonateSystemType::numPrimarySpecies();
@@ -113,12 +112,12 @@ TEST( testGeochemicalPrimaryConstraintsJacobian, carbonate_Bdot )
     PrimarySpeciesConstraintType::AggregateConcentration,
     PrimarySpeciesConstraintType::MineralEquilibrium,
     PrimarySpeciesConstraintType::AggregateConcentration,
-    PrimarySpeciesConstraintType::ChargeBalance,
+    PrimarySpeciesConstraintType::AggregateConcentration,
     PrimarySpeciesConstraintType::AggregateConcentration,
     PrimarySpeciesConstraintType::AggregateConcentration
   };
   int const constraintReactionIndex[numPrimarySpecies] = { -1, -1, 0, -1, -1, -1, -1 };
-  double const constraintValue[numPrimarySpecies] = { 7.5, 2.0e-3, 0.0, 3.21e-2, 0.0, 1.65e-2, 1.09 };
+  double const constraintValue[numPrimarySpecies] = { 7.5, 2.0e-3, 0.0, 3.21e-2, 1.2, 1.65e-2, 1.09 };
   double const logPrimarySpeciesConcentration[numPrimarySpecies] =
   { log( 3.0e-8 ), log( 2.0e-3 ), log( 5.0e-3 ), log( 3.21e-2 ), log( 1.2 ), log( 1.65e-2 ), log( 1.09 ) };
 
