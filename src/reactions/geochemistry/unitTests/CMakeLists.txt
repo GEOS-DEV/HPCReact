@@ -3,6 +3,8 @@ set( testSourceFiles
      testGeochemicalEquilibriumReactions.cpp
      testGeochemicalKineticReactions.cpp
      testGeochemicalMixedReactions.cpp
+     testCarbonateActivityVsEQ36.cpp
+     testGeochemicalPrimaryConstraintsJacobian.cpp
      )
 
 set( dependencyList hpcReact gtest )
