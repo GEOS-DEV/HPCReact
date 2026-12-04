@@ -217,8 +217,8 @@ EquilibriumReactions< REAL_TYPE,
 
           for( IndexType k = 0; k < numSpecies; ++k )
           {
-            RealType const s_rk = kineticParams.stoichiometricMatrix( reactionIndex, k );
-            if( s_rk == 0.0 )
+            IndexType const s_rk = kineticParams.stoichiometricMatrix( reactionIndex, k );
+            if( s_rk == 0 )
             {
               continue;
             }
